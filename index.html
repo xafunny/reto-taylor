@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reto Taylor – PAC 4</title>
+<meta name="description" content="Juego de gamificación de Cálculo: series de potencias, polinomios de Taylor y de Maclaurin. Quiz con puntos, rachas y temporizador, más organizadores gráficos interactivos.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1f4b'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='%23e0115f' font-family='serif'%3E%CE%A3%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;900&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lively classroom quiz, clear and exact math
+   IDEA: a lab poster / game-show scoreboard for a calculus class
+   PICTURE: the live quiz card and the clickable concept maps
+   COLOUR and TYPE: oxford blue band, white panels, magenta results; Red Hat Display + Text
+   LAYOUT: header band with tabs, then one working area per view */
+:root{color-scheme:light dark;--bg:light-dark(#eef1f8,#070f26);--panel:light-dark(#fff,#0f1d42);--ink:light-dark(#0b1f4b,#e9edf8);--soft:light-dark(#53618a,#9aa8cf);--band:#0b1f4b;--mag:#e0115f;--ok:#0f8a5f;--bad:#c62828;--line:light-dark(#d5dbea,#22336a);--t1:#3d5afe;--t2:#8e24aa;--t3:#00897b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;text-wrap:balance;margin:0}
+header{background:var(--band);color:#fff;padding:22px max(5vw,16px) 0}
+header h1{font-size:clamp(28px,4.5vw,44px);font-weight:900}
+header p{margin:6px 0 16px;color:#c7d0ee;max-width:70ch}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav a{color:#fff;text-decoration:none;padding:12px 18px;border-radius:12px 12px 0 0;font-weight:700;background:#17306b}
+nav a[aria-current=true]{background:var(--bg);color:var(--ink)}
+main{max-width:1100px;margin:0 auto;padding:clamp(20px,3vw,40px) max(4vw,14px)}
+.view{display:none}.view.on{display:block}
+button{font:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--panel);color:var(--ink);padding:10px 16px}
+button:focus-visible,a:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.primary{background:var(--mag);border-color:var(--mag);color:#fff;font-weight:700}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(18px,3vw,32px);box-shadow:0 10px 30px -18px #0b1f4b66}
+/* quiz */
+.hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.hud div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 14px}
+.hud small{display:block;color:var(--soft);font-size:13px}
+.hud b{font:700 24px "Red Hat Display",sans-serif;white-space:nowrap}
+.bar{height:8px;background:var(--line);border-radius:9px;overflow:hidden;margin:14px 0 18px}
+.bar i{display:block;height:100%;background:var(--mag);transition:width .3s}
+.tag{display:inline-block;font-size:13px;font-weight:700;color:#fff;padding:3px 10px;border-radius:99px;margin-bottom:10px}
+.q{font:700 clamp(20px,2.6vw,26px)/1.3 "Red Hat Display",sans-serif;margin-bottom:18px}
+.opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.opts button{text-align:left;font-size:17px;padding:14px 16px;border-width:2px}
+.opts button:hover:not(:disabled){border-color:var(--mag)}
+.opts button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.opts button.bad{background:var(--bad);border-color:var(--bad);color:#fff}
+.timer{height:6px;background:var(--line);border-radius:9px;overflow:hidden;margin-top:18px}
+.timer i{display:block;height:100%;background:var(--t1);width:100%}
+.fb{margin-top:16px;padding:14px 16px;border-radius:12px;background:light-dark(#f3f5fb,#0b1736);display:none}
+.fb.on{display:block}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+.big{font:900 clamp(48px,9vw,88px)/1 "Red Hat Display",sans-serif;color:var(--mag)}
+.start{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:center}
+.rules li{margin:6px 0}
+.topics{display:flex;gap:8px;flex-wrap:wrap}
+.topics label{display:flex;gap:8px;align-items:center;border:2px solid var(--line);border-radius:12px;padding:8px 12px;min-height:44px;cursor:pointer}
+.review{margin-top:18px;display:grid;gap:8px}
+.review div{padding:10px 14px;border-radius:10px;border-left:6px solid var(--ok);background:light-dark(#f6f8fc,#0b1736)}
+.review div.x{border-color:var(--bad)}
+/* maps */
+.maps{display:grid;gap:28px}
+.map h2{font-size:clamp(22px,3vw,30px);margin-bottom:6px}
+.map>p{color:var(--soft);margin:0 0 14px}
+.mapgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:20px;align-items:start}
+.web{position:relative;aspect-ratio:1/1;max-width:440px;width:100%}
+.web svg{position:absolute;inset:0;width:100%;height:100%}
+.node{position:absolute;transform:translate(-50%,-50%);width:30%;min-height:44px;font-size:14px;font-weight:700;padding:8px;border-radius:14px;text-align:center;line-height:1.2}
+.node.c{width:36%;color:#fff;border:0;font:900 16px/1.15 "Red Hat Display",sans-serif;padding:16px 8px;cursor:default}
+.node[aria-pressed=true]{color:#fff}
+.detail{min-height:220px}
+.detail h3{font-size:22px;margin-bottom:10px}
+.detail .f{font:600 19px/1.5 "Red Hat Text",sans-serif;background:light-dark(#f3f5fb,#0b1736);border-radius:12px;padding:12px 14px;margin:10px 0;overflow-x:auto}
+.hint{color:var(--soft);font-size:14px}
+footer{text-align:center;color:var(--soft);font-size:14px;padding:20px}
+@media(max-width:700px){.hud{grid-template-columns:repeat(2,minmax(0,1fr))}.opts,.start,.mapgrid{grid-template-columns:minmax(0,1fr)}.web{margin:0 auto}.node{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Reto Taylor · PAC 4</h1>
+  <p>Series de potencias, Polinomios de Taylor y Polinomios de Maclaurin. Juega el reto o explora los organizadores gráficos interactivos.</p>
+  <nav aria-label="Secciones"><a href="#juego" id="t-juego">🎮 Juego</a><a href="#organizadores" id="t-org">Organizadores interactivos</a></nav>
+</header>
+<main>
+<section class="view" id="v-juego" aria-label="Juego">
+  <div id="game"></div>
+</section>
+<section class="view" id="v-org" aria-label="Organizadores">
+  <div class="maps" id="maps"></div>
+</section>
+</main>
+<footer>PAC 4 · Cálculo · Actividad de gamificación elaborada por el equipo</footer>
+<script>
+{
+const TOP={1:{n:"Series de potencias",c:"var(--t1)"},2:{n:"Polinomios de Taylor",c:"var(--t2)"},3:{n:"Polinomios de Maclaurin",c:"var(--t3)"}};
+const Q=[
+{t:1,q:"¿Cuál es el radio de convergencia de Σ xⁿ / 3ⁿ ?",o:["R = 1","R = 3","R = 1/3","R = ∞"],a:1,e:"Cociente: |x|/3 < 1 ⇒ |x| < 3, así que R = 3."},
+{t:1,q:"La serie Σ xⁿ / n! converge para…",o:["|x| < 1","x = 0 solamente","todo x real","|x| < e"],a:2,e:"Cociente: |x|/(n+1) → 0 < 1 para todo x ⇒ R = ∞."},
+{t:1,q:"¿Cuál es el centro de la serie Σ (x + 2)ⁿ / n ?",o:["a = 2","a = −2","a = 0","a = 1"],a:1,e:"(x + 2) = (x − (−2)), luego el centro es a = −2."},
+{t:1,q:"1/(1 − x) = 1 + x + x² + x³ + … es válida cuando…",o:["|x| < 1","x > 1","todo x","|x| ≤ 2"],a:0,e:"Es la serie geométrica de razón x: converge solo si |x| < 1."},
+{t:1,q:"Dentro de su radio de convergencia, una serie de potencias…",o:["no puede derivarse","se deriva e integra término a término","siempre diverge en el centro","tiene radio cero"],a:1,e:"En |x − a| < R se puede derivar e integrar término a término sin cambiar R."},
+{t:2,q:"En el polinomio de Taylor, el coeficiente de (x − a)ᵏ es…",o:["f(a)·k","f⁽ᵏ⁾(a) / k!","f⁽ᵏ⁾(0)","k! / f⁽ᵏ⁾(a)"],a:1,e:"Pₙ(x) = Σ f⁽ᵏ⁾(a)/k! · (x − a)ᵏ."},
+{t:2,q:"P₁(x) de f(x) = ln x centrado en a = 1 es…",o:["x","1 + x","x − 1","ln x − 1"],a:2,e:"f(1) = 0, f′(1) = 1 ⇒ P₁(x) = 0 + 1·(x − 1) = x − 1."},
+{t:2,q:"Con P₁ de √x en a = 9, ¿cuánto vale aproximadamente √9,2?",o:["3,0333","3,0667","3,1000","2,9667"],a:0,e:"P₁ = 3 + (x − 9)/6 ⇒ 3 + 0,2/6 ≈ 3,0333."},
+{t:2,q:"El resto de Lagrange Rₙ(x) es…",o:["f⁽ⁿ⁾(a)(x − a)ⁿ","f⁽ⁿ⁺¹⁾(c)/(n+1)! · (x − a)ⁿ⁺¹","f(x) + Pₙ(x)","(x − a)/n!"],a:1,e:"Rₙ(x) = f⁽ⁿ⁺¹⁾(c)/(n+1)! · (x − a)ⁿ⁺¹ con c entre a y x."},
+{t:2,q:"P₂(x) de f(x) = eˣ centrado en a = 1 es…",o:["1 + x + x²/2","e[1 + (x−1) + (x−1)²/2]","e + x + x²","e(x − 1)²"],a:1,e:"Todas las derivadas valen e en a = 1 ⇒ e[1 + (x−1) + (x−1)²/2]."},
+{t:3,q:"Un polinomio de Maclaurin es un polinomio de Taylor centrado en…",o:["a = 1","a = 0","a = e","a = π"],a:1,e:"Maclaurin = Taylor con a = 0."},
+{t:3,q:"¿Cuál es la serie de Maclaurin de sen x?",o:["1 − x²/2! + x⁴/4! − …","x − x³/3! + x⁵/5! − …","1 + x + x²/2! + …","x − x²/2 + x³/3 − …"],a:1,e:"sen x tiene solo potencias impares con signos alternados."},
+{t:3,q:"En el Maclaurin de e²ˣ, el coeficiente de x³ es…",o:["8","2/3","4/3","1/6"],a:2,e:"f‴(0) = 2³ = 8 ⇒ 8/3! = 4/3."},
+{t:3,q:"P₂(x) de Maclaurin para cos x es…",o:["1 − x²/2","x − x³/6","1 + x²/2","1 − x"],a:0,e:"cos 0 = 1, −sen 0 = 0, −cos 0 = −1 ⇒ 1 − x²/2."},
+{t:3,q:"Usando Maclaurin, lím(x→0) (eˣ − 1 − x)/x² vale…",o:["0","1","1/2","∞"],a:2,e:"eˣ − 1 − x ≈ x²/2 ⇒ el límite es 1/2."}
+];
+const TIME=30,g=document.getElementById('game');
+let S=null,tm=null;
+let best=0;try{best=+localStorage.getItem('pac4best')||0}catch(e){}
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function startScreen(){
+  clearInterval(tm);
+  g.innerHTML=`<div class="card start"><div><h2 style="font-size:clamp(26px,3.6vw,38px);margin-bottom:10px">¿Dominas las series?</h2>
+  <ul class="rules"><li>15 preguntas: 5 de cada tema.</li><li>${TIME} segundos por pregunta.</li><li>Acierto = 100 pts + bono por rapidez (hasta 50).</li><li>Racha de 3 o más aciertos = ×2 puntos.</li></ul>
+  <p style="margin:12px 0 6px;font-weight:700">Temas a jugar</p><div class="topics">${[1,2,3].map(t=>`<label><input type="checkbox" checked value="${t}"> ${TOP[t].n}</label>`).join('')}</div>
+  <div class="row"><button class="primary" id="go">Comenzar reto</button><span class="hint">Mejor puntaje en este navegador: <b>${best}</b></span></div></div>
+  <div style="text-align:center"><div class="big">Σ</div><p class="hint">f(x) ≈ f(a) + f′(a)(x − a) + f″(a)(x − a)²/2! + …</p></div></div>`;
+  document.getElementById('go').onclick=()=>{
+    const ts=[...g.querySelectorAll('.topics input:checked')].map(i=>+i.value);
+    if(!ts.length)return;
+    S={qs:shuffle(Q.filter(q=>ts.includes(q.t)).map(q=>({...q}))),i:0,pts:0,ok:0,streak:0,log:[]};
+    ask();
+  };
+}
+function ask(){
+  const q=S.qs[S.i],ord=shuffle([0,1,2,3]);
+  g.innerHTML=`<div class="hud"><div><small>Pregunta</small><b>${S.i+1}/${S.qs.length}</b></div><div><small>Puntos</small><b id="pts">${S.pts}</b></div><div><small>Racha</small><b>${S.streak}${S.streak>=3?' 🔥':''}</b></div><div><small>Tiempo</small><b id="sec">${TIME}s</b></div></div>
+  <div class="card"><span class="tag" style="background:${TOP[q.t].c}">Tema ${q.t}: ${TOP[q.t].n}</span>
+  <div class="bar"><i style="width:${S.i/S.qs.length*100}%"></i></div>
+  <div class="q">${q.q}</div><div class="opts">${ord.map(k=>`<button data-k="${k}">${q.o[k]}</button>`).join('')}</div>
+  <div class="timer"><i id="tbar"></i></div><div class="fb" id="fb"></div></div>`;
+  const t0=Date.now();
+  g.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>answer(+b.dataset.k,(Date.now()-t0)/1000));
+  clearInterval(tm);
+  tm=setInterval(()=>{const left=Math.max(0,TIME-(Date.now()-t0)/1000);
+    const s=document.getElementById('sec'),tb=document.getElementById('tbar');
+    if(s)s.textContent=Math.ceil(left)+'s';if(tb)tb.style.width=(left/TIME*100)+'%';
+    if(left<=0)answer(-1,TIME)},200);
+}
+function answer(k,used){
+  clearInterval(tm);
+  const q=S.qs[S.i],good=k===q.a;
+  g.querySelectorAll('.opts button').forEach(b=>{b.disabled=true;const v=+b.dataset.k;if(v===q.a)b.classList.add('ok');else if(v===k)b.classList.add('bad')});
+  let gain=0;
+  if(good){S.streak++;S.ok++;gain=100+Math.round(50*Math.max(0,1-used/TIME));if(S.streak>=3)gain*=2;S.pts+=gain}else S.streak=0;
+  S.log.push({q:q.q,ok:good,r:q.o[q.a]});
+  document.getElementById('pts').textContent=S.pts;
+  const fb=document.getElementById('fb');fb.classList.add('on');
+  fb.innerHTML=`<b style="color:${good?'var(--ok)':'var(--bad)'}">${good?'¡Correcto! +'+gain+' pts'+(S.streak>=3?' (racha ×2)':''):k<0?'¡Se acabó el tiempo!':'Incorrecto'}</b><br>${q.e}
+  <div class="row"><button class="primary" id="nx">${S.i+1<S.qs.length?'Siguiente':'Ver resultados'}</button></div>`;
+  const nx=document.getElementById('nx');nx.focus();
+  nx.onclick=()=>{S.i++;S.i<S.qs.length?ask():end()};
+}
+function end(){
+  if(S.pts>best){best=S.pts;try{localStorage.setItem('pac4best',best)}catch(e){}}
+  const p=S.ok/S.qs.length,medal=p===1?'🏆 ¡Maestro de Taylor!':p>=.7?'🥇 ¡Excelente!':p>=.4?'🥈 Buen trabajo, repasa un poco':'📘 Repasa los organizadores y vuelve a intentarlo';
+  g.innerHTML=`<div class="card"><h2 style="font-size:clamp(26px,3.6vw,38px)">${medal}</h2>
+  <div class="row" style="gap:28px"><div><div class="big">${S.pts}</div><span class="hint">puntos</span></div><div><div class="big" style="color:var(--ink)">${S.ok}/${S.qs.length}</div><span class="hint">aciertos</span></div></div>
+  <div class="review">${S.log.map(l=>`<div class="${l.ok?'':'x'}">${l.ok?'✔':'✘'} ${l.q}<br><span class="hint">Respuesta: ${l.r}</span></div>`).join('')}</div>
+  <div class="row"><button class="primary" id="again">Jugar otra vez</button><a href="#organizadores"><button>Ver organizadores</button></a></div></div>`;
+  document.getElementById('again').onclick=startScreen;
+}
+/* organizers */
+const M=[
+{t:1,c:"SERIES DE POTENCIAS",d:"Suma infinita de potencias de (x − a).",b:[
+ ["Definición","Σ cₙ(x − a)ⁿ = c₀ + c₁(x − a) + c₂(x − a)² + …","a es el centro y cₙ son los coeficientes. Para cada x la serie es una serie numérica."],
+ ["Convergencia","lím |aₙ₊₁ / aₙ| < 1","Con el criterio del cociente (o de la raíz) se obtiene el radio R. Si R = 0 converge solo en a; si R = ∞, en todo ℝ."],
+ ["Intervalo","(a − R, a + R)","Los extremos x = a ± R se estudian por separado (armónica, p-serie, alternante…)."],
+ ["Propiedades","f′(x) = Σ n·cₙ(x − a)ⁿ⁻¹","Dentro de |x − a| < R se deriva e integra término a término; el radio no cambia."],
+ ["Ejemplo clave","1/(1 − x) = Σ xⁿ,  |x| < 1","Sustituyendo e integrando se obtienen series de 1/(1 + x²), arctan x, ln(1 + x)…"]]},
+{t:2,c:"POLINOMIO DE TAYLOR",d:"Aproxima f(x) cerca de x = a con un polinomio.",b:[
+ ["Fórmula","Pₙ(x) = Σ f⁽ᵏ⁾(a)/k! · (x − a)ᵏ","Suma de k = 0 hasta n. Coincide con f y sus n primeras derivadas en a."],
+ ["Requisito","f derivable n veces en a","Si f tiene derivadas de todo orden, se obtiene la serie de Taylor completa."],
+ ["Procedimiento","derivar → evaluar → ÷ k! → armar","1) Calcular f′, f″, … 2) Evaluar en a. 3) Dividir entre k!. 4) Escribir Pₙ(x)."],
+ ["Error","Rₙ(x) = f⁽ⁿ⁺¹⁾(c)/(n+1)! · (x − a)ⁿ⁺¹","Resto de Lagrange, c entre a y x. Sirve para acotar el error de la aproximación."],
+ ["Aplicaciones","ln(1,1) ≈ 0,095333","Aproximar valores, estimar errores, calcular límites e integrales difíciles."]]},
+{t:3,c:"POLINOMIO DE MACLAURIN",d:"Caso particular de Taylor centrado en a = 0.",b:[
+ ["Definición","Pₙ(x) = Σ f⁽ᵏ⁾(0)/k! · xᵏ","Es el polinomio de Taylor con a = 0."],
+ ["eˣ","1 + x + x²/2! + x³/3! + …","Converge para todo x real."],
+ ["sen x y cos x","x − x³/3! + …  |  1 − x²/2! + …","sen x: potencias impares; cos x: potencias pares. Convergen en todo ℝ."],
+ ["ln(1 + x)","x − x²/2 + x³/3 − …","Converge para −1 < x ≤ 1."],
+ ["Uso en límites","lím (eˣ − 1 − x)/x² = 1/2","Reemplazar la función por su polinomio simplifica límites indeterminados."]]}
+];
+const pos=[[50,12],[88,40],[74,86],[26,86],[12,40]];
+document.getElementById('maps').innerHTML=M.map((m,mi)=>`<article class="card map"><h2 style="color:${TOP[m.t].c}">Tema ${m.t}: ${TOP[m.t].n}</h2><p>${m.d} <span class="hint">Haz clic en cada rama.</span></p>
+<div class="mapgrid"><div class="web"><svg viewBox="0 0 100 100" aria-hidden="true">${pos.map(p=>`<line x1="50" y1="50" x2="${p[0]}" y2="${p[1]}" stroke="${TOP[m.t].c}" stroke-width=".8" stroke-dasharray="2 1.5"/>`).join('')}</svg>
+<div class="node c" style="left:50%;top:50%;background:${TOP[m.t].c}">${m.c}</div>
+${m.b.map((b,bi)=>`<button class="node" data-m="${mi}" data-b="${bi}" aria-pressed="false" style="left:${pos[bi][0]}%;top:${pos[bi][1]}%;border-color:${TOP[m.t].c}">${b[0]}</button>`).join('')}</div>
+<div class="detail" id="d${mi}"></div></div></article>`).join('');
+function show(mi,bi){
+  const m=M[mi],b=m.b[bi],col=TOP[m.t].c;
+  document.querySelectorAll(`.node[data-m="${mi}"]`).forEach(n=>{const on=+n.dataset.b===bi;n.setAttribute('aria-pressed',on);n.style.background=on?col:''});
+  document.getElementById('d'+mi).innerHTML=`<h3 style="color:${col}">${b[0]}</h3><div class="f">${b[1]}</div><p>${b[2]}</p><p class="hint">Rama ${bi+1} de 5</p>`;
+}
+document.getElementById('maps').addEventListener('click',e=>{const n=e.target.closest('button.node');if(n)show(+n.dataset.m,+n.dataset.b)});
+M.forEach((m,i)=>show(i,0));
+/* routing */
+function route(){const org=location.hash==='#organizadores';
+  document.getElementById('v-org').classList.toggle('on',org);document.getElementById('v-juego').classList.toggle('on',!org);
+  document.getElementById('t-org').setAttribute('aria-current',org);document.getElementById('t-juego').setAttribute('aria-current',!org);}
+addEventListener('hashchange',route);route();startScreen();
+}
+</script>
+</body>
+</html>
